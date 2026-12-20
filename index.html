@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Center for Human Flourishing in 3D</title>
+<meta name="description" content="Walk around the Center for Human Flourishing in 3D, or place it in your space with AR on Android and iPhone.">
+<meta name="theme-color" content="#e4ebee">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.4.0/model-viewer.min.js"></script>
+<style>
+  :root {
+    --sky: #e4ebee;      /* viewer backdrop: overcast sky */
+    --paper: #fbfaf7;    /* panel */
+    --ink: #2e2925;      /* bronze window frames */
+    --ink-soft: #6b625b;
+    --stone: #d6c0a2;    /* limestone facade */
+    --grass: #5d6f3f;    /* site lawn: the "place it" action */
+    --grass-dark: #4a5932;
+    --radius-panel: 18px;
+    --radius-control: 10px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: "Instrument Sans", system-ui, sans-serif;
+    font-size: 0.9375rem;
+    line-height: 1.45;
+    color: var(--ink);
+    background: var(--sky);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Phones: model above, panel below, so the panel never covers the building. */
+  body {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+  }
+  model-viewer {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    background: var(--sky);
+    --poster-color: var(--sky);
+    --progress-bar-color: var(--grass);
+  }
+
+  header {
+    position: fixed;
+    top: max(16px, env(safe-area-inset-top));
+    left: 20px;
+    right: 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    pointer-events: none;
+  }
+  header svg { flex: none; }
+  h1 {
+    margin: 0;
+    font-size: 1.375rem;
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    max-width: 14em;
+  }
+
+  .panel {
+    flex: none;
+    padding: 16px 20px max(20px, env(safe-area-inset-bottom));
+    background: var(--paper);
+    border-top: 1px solid var(--stone);
+    border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+    display: grid;
+    gap: 14px;
+  }
+  @media (min-width: 760px) {
+    model-viewer { position: fixed; inset: 0; height: 100%; }
+    .panel {
+      position: fixed;
+      left: 24px;
+      right: auto;
+      bottom: 24px;
+      width: 360px;
+      border: 1px solid var(--stone);
+      border-radius: var(--radius-panel);
+      padding-bottom: 20px;
+    }
+    header { top: 24px; left: 28px; }
+  }
+
+  /* Building / Floor plan switch */
+  .switch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 3px;
+    border-radius: var(--radius-control);
+    background: #eee9e1;
+  }
+  .switch button {
+    font: inherit;
+    font-weight: 500;
+    color: var(--ink-soft);
+    background: transparent;
+    border: 0;
+    border-radius: calc(var(--radius-control) - 3px);
+    padding: 8px 10px;
+    cursor: pointer;
+  }
+  .switch button[aria-pressed="true"] {
+    color: var(--ink);
+    background: var(--paper);
+    box-shadow: 0 0 0 1px var(--stone);
+  }
+
+  /* Floor-plan key: colors are the room colors in the model */
+  .key { display: grid; gap: 10px; }
+  .key[hidden] { display: none; }
+  .key ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px 14px;
+    font-size: 0.8125rem;
+  }
+  .key li { display: flex; align-items: center; gap: 8px; }
+  .key li::before {
+    content: "";
+    flex: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+    background: var(--c);
+    box-shadow: inset 0 0 0 1px rgba(46, 41, 37, 0.18);
+  }
+  .roof {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.8125rem;
+    color: var(--ink-soft);
+    cursor: pointer;
+  }
+  .roof input { width: 18px; height: 18px; margin: 0; accent-color: var(--grass); }
+
+  .place {
+    font: inherit;
+    font-weight: 600;
+    font-size: 1rem;
+    color: #fff;
+    background: var(--grass);
+    border: 0;
+    border-radius: var(--radius-control);
+    padding: 14px 16px;
+    width: 100%;
+    cursor: pointer;
+  }
+  .place:hover { background: var(--grass-dark); }
+  .hint { margin: -4px 0 0; font-size: 0.8125rem; color: var(--ink-soft); }
+  .hint[hidden] { display: none; }
+
+  button:focus-visible, input:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+</style>
+</head>
+<body>
+
+<model-viewer
+  id="viewer"
+  src="main.glb"
+  ios-src="main.usdz"
+  alt="3D model of the Center for Human Flourishing: a limestone building with glass wings, a central entry tower and a landscaped plaza"
+  ar
+  ar-modes="webxr scene-viewer quick-look"
+  ar-placement="floor"
+  camera-controls
+  touch-action="pan-y"
+  camera-orbit="-28deg 68deg auto"
+  shadow-intensity="1"
+  exposure="1.05">
+  <!-- An empty ar-button slot hides model-viewer's built-in button; ours lives in the panel. -->
+  <span slot="ar-button"></span>
+</model-viewer>
+
+<header>
+  <!-- The four leaves from the building's sign -->
+  <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+    <g transform="translate(17 31)">
+      <ellipse cx="0" cy="-12" rx="4.6" ry="12" fill="#59b3e5" transform="rotate(-48)"/>
+      <ellipse cx="0" cy="-13" rx="4.6" ry="13" fill="#99ce6f" transform="rotate(-16)"/>
+      <ellipse cx="0" cy="-13" rx="4.6" ry="13" fill="#cedf61" transform="rotate(16)"/>
+      <ellipse cx="0" cy="-12" rx="4.6" ry="12" fill="#f9bc50" transform="rotate(48)"/>
+    </g>
+  </svg>
+  <h1>Center for Human Flourishing</h1>
+</header>
+
+<section class="panel" aria-label="Model controls">
+  <div class="switch" role="group" aria-label="Model">
+    <button type="button" data-model="main" aria-pressed="true">Building</button>
+    <button type="button" data-model="plan" aria-pressed="false">Floor plan</button>
+  </div>
+
+  <div class="key" id="key" hidden>
+    <ul aria-label="Room colors">
+      <li style="--c:#fff6d6">Atrium and welcome</li>
+      <li style="--c:#f8ddbf">Food market and dining</li>
+      <li style="--c:#f1b97f">Teaching kitchen</li>
+      <li style="--c:#cfe5f4">Clinic</li>
+      <li style="--c:#dad3f2">Counseling</li>
+      <li style="--c:#f2cfd5">Chapel</li>
+      <li style="--c:#f8d98a">Art studio and gallery</li>
+      <li style="--c:#d4ebcc">Reading rooms</li>
+      <li style="--c:#dbe0e6">Offices</li>
+      <li style="--c:#e3ecdd">Courtyard and dock</li>
+    </ul>
+    <label class="roof">
+      <input type="checkbox" id="roof" checked>
+      Show the roof
+    </label>
+  </div>
+
+  <button type="button" class="place" id="place" hidden>View in your space</button>
+  <p class="hint" id="hint">Drag to turn the building. Pinch to zoom.</p>
+</section>
+
+<script type="module">
+  const viewer = document.querySelector("#viewer");
+  const hint = document.querySelector("#hint");
+  const key = document.querySelector("#key");
+  const roof = document.querySelector("#roof");
+  const switchButtons = document.querySelectorAll(".switch button");
+
+  const HINT_3D = "Drag to turn the building. Pinch to zoom.";
+  const HINT_AR = "It opens at full size. Pinch to shrink it onto a table.";
+  const HINT_NO_AR = "Open this page on your phone to place the building in your space.";
+
+  // Show the AR button only where AR can start; otherwise say how to get it.
+  viewer.addEventListener("load", () => {
+    const canAR = viewer.canActivateAR;
+    document.querySelector("#place").hidden = !canAR;
+    hint.textContent = canAR ? HINT_AR : HINT_NO_AR;
+    applyRoof();
+  });
+
+  document.querySelector("#place").addEventListener("click", () => viewer.activateAR());
+
+  viewer.addEventListener("ar-status", (event) => {
+    if (event.detail.status === "failed") {
+      hint.textContent = "AR couldn't start on this phone. On Android, install Google Play Services for AR, then try again.";
+    }
+  });
+
+  for (const button of switchButtons) {
+    button.addEventListener("click", () => {
+      const name = button.dataset.model;
+      for (const b of switchButtons) b.setAttribute("aria-pressed", String(b === button));
+      viewer.src = `${name}.glb`;
+      viewer.iosSrc = `${name}.usdz`;
+      viewer.alt = name === "plan"
+        ? "3D floor plan of the Center for Human Flourishing, with each room colored by use"
+        : "3D model of the Center for Human Flourishing: a limestone building with glass wings, a central entry tower and a landscaped plaza";
+      key.hidden = name !== "plan";
+      hint.textContent = HINT_3D;
+    });
+  }
+
+  // Hide the floor-plan roof by fading its material out, so the rooms show.
+  function applyRoof() {
+    const material = viewer.model?.materials.find((m) => m.name === "Plan_roof");
+    if (!material) return;
+    const [r, g, b] = material.pbrMetallicRoughness.baseColorFactor;
+    material.setAlphaMode(roof.checked ? "OPAQUE" : "BLEND");
+    material.pbrMetallicRoughness.setBaseColorFactor([r, g, b, roof.checked ? 1 : 0]);
+  }
+  roof.addEventListener("change", applyRoof);
+</script>
+</body>
+</html>
